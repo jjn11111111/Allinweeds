@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "pinealvision",
+    "third_eye_crosstrainer": "pinealvision"
+  },
+  "targets": {},
+  "etags": {}
+}
