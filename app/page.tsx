@@ -4,29 +4,41 @@ import { Parallax, ParallaxLayer } from '@react-spring/parallax';
 import { useRef, useState, useEffect } from 'react';
 import { animated } from '@react-spring/web';
 import dynamic from 'next/dynamic';
-import { loadSlim } from 'tsparticles-slim';
+import { initParticlesEngine } from '@tsparticles/react';
+import { loadSlim } from '@tsparticles/slim';
 
-const Particles = dynamic(() => import('react-particles'), { ssr: false });
+const Particles = dynamic(() => import('@tsparticles/react').then((mod) => mod.Particles), { ssr: false });
 
 export default function Home() {
   const parallaxRef = useRef(null);
-  const [opacity, setOpacity] = useState(1); // Background starts fully visible
+  const [opacity, setOpacity] = useState(1);
+  const [particlesInit, setParticlesInit] = useState(false);
 
-  // Fade the background opacity on scroll
+  // Initialize particles engine
+  useEffect(() => {
+    initParticlesEngine(async (engine) => {
+      await loadSlim(engine);
+    }).then(() => {
+      setParticlesInit(true);
+    });
+  }, []);
+
+  // Fade opacity on scroll
   useEffect(() => {
     const handleScroll = () => {
       const scrollTop = window.scrollY || document.documentElement.scrollTop;
-      setOpacity(Math.max(1 - scrollTop / 600, 0.3)); // Fades over ~600px to 30% opacity; adjust as needed
+      setOpacity(Math.max(1 - scrollTop / 600, 0.3));
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  if (!particlesInit) return null; // Wait for init
+
   return (
-    <div style={{ width: '100%', height: '300vh', backgroundColor: '#000' }}> {/* Dark base + tall for scrolling */}
+    <div style={{ width: '100%', height: '300vh', backgroundColor: '#000' }}>
       <Particles
         id="tsparticles"
-        init={async (engine) => await loadSlim(engine)}
         options={{
           particles: {
             number: { value: 50 },
@@ -41,27 +53,24 @@ export default function Home() {
         }}
       />
       <Parallax ref={parallaxRef} pages={3}>
-        {/* Fading, breathing gradient background layer */}
         <ParallaxLayer offset={0} speed={0.1}>
           <animated.div
             style={{
               background: 'linear-gradient(to bottom, #0f0c29, #302b63, #24243e)',
               width: '100%',
               height: '100%',
-              opacity, // Ties to state for smooth fade
-              animation: 'breathe 20s ease-in-out infinite', // Breathing effect
+              opacity,
+              animation: 'breathe 20s ease-in-out infinite',
             }}
           />
         </ParallaxLayer>
 
-        {/* First content layer */}
         <ParallaxLayer offset={0} speed={0.2} style={{ backgroundColor: '#0f0f0f' }}>
           <div className="flex h-screen items-center justify-center" style={{ animation: 'fadeIn 2s ease-in-out' }}>
             <h1 className="text-5xl font-bold text-white">Pineal Vision</h1>
           </div>
         </ParallaxLayer>
 
-        {/* Second layer with swirling radial gradient */}
         <ParallaxLayer offset={1} speed={0.5}>
           <div
             className="h-screen flex items-center justify-center"
@@ -69,14 +78,13 @@ export default function Home() {
               background: 'radial-gradient(circle, cyan, purple, magenta, yellow, white)',
               backgroundSize: '400% 400%',
               animation: 'swirl 60s ease-in-out infinite',
-              opacity, // Use the same opacity state for consistent fade
+              opacity,
             }}
           >
             <p className="text-3xl text-white" style={{ animation: 'fadeIn 1s ease-in' }}>Scroll for gradient magic</p>
           </div>
         </ParallaxLayer>
 
-        {/* Third layer for stereoscopic exercises */}
         <ParallaxLayer offset={2} speed={1}>
           <div className="h-screen flex items-center justify-center bg-gray-800" style={{ animation: 'fadeIn 2s ease-in-out' }}>
             <p className="text-2xl text-white">Add stereoscopic exercises here</p>
